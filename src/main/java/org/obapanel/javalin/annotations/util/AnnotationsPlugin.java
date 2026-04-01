@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 import static org.obapanel.javalin.annotations.util.PackageUtil.findAllClassesUsingClassLoader;
@@ -18,81 +19,75 @@ import static org.obapanel.javalin.annotations.util.PackageUtil.findAllClassesUs
 /**
  * https://www.baeldung.com/java-custom-annotation
  */
-public class AnnotationsPlugin extends Plugin {
+public class AnnotationsPlugin extends Plugin<AnnotationsPluginConfig> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AnnotationsPlugin.class);
 
-    private final List<String> packages = new ArrayList<>();
-    private final List<Class> classes = new ArrayList<>();
-    private final List<Object> instances = new ArrayList<>();
-    private Function<Class, Object> creator;
 
-    AnnotationsPlugin() {}
+    public AnnotationsPlugin() {
+        this(null);
+    }
+
+    public AnnotationsPlugin(Consumer<AnnotationsPluginConfig> pluginConfig) {
+        super(pluginConfig, new AnnotationsPluginConfig());
+
+    }
 
     public AnnotationsPlugin addPackage(String name) {
-        packages.add(name);
+        this.pluginConfig.addPackage(name);
         return this;
     }
 
     public AnnotationsPlugin addPackages(String... names) {
-        packages.addAll(Arrays.stream(names).toList());
+        this.pluginConfig.addPackages(names);
         return this;
     }
 
     public AnnotationsPlugin addPackages(Collection<String> names) {
-        packages.addAll(names);
+        this.pluginConfig.addPackages(names);
         return this;
     }
 
     public AnnotationsPlugin addClass(Class classToAdd) {
-        classes.add(classToAdd);
+        this.pluginConfig.addClass(classToAdd);
         return this;
     }
 
     public AnnotationsPlugin addClasses(Class... classesToAdd) {
-        classes.addAll(Arrays.stream(classesToAdd).toList());
+        this.pluginConfig.addClasses(classesToAdd);
         return this;
     }
     public AnnotationsPlugin addClasses(Collection<Class> classesToAdd) {
-        classes.addAll(classesToAdd);
+        this.pluginConfig.addClasses(classesToAdd);
         return this;
     }
 
     public AnnotationsPlugin addInstance(Object instance) {
-        instances.add(instance);
+        this.pluginConfig.addInstance(instance);
         return this;
     }
 
     public AnnotationsPlugin addInstances(Object... instancesToAdd) {
-        instances.addAll(Arrays.stream(instancesToAdd).toList());
+        this.pluginConfig.addInstances(instancesToAdd);
         return this;
     }
 
     public AnnotationsPlugin addInstances(List<Object> instancesToAdd) {
-        instances.addAll(instancesToAdd);
+        this.pluginConfig.addInstances(instancesToAdd);
         return this;
     }
 
     public AnnotationsPlugin withCreator(Function<Class, Object> creator) {
-        this.creator = creator;
+        this.pluginConfig.withCreator(creator);
         return this;
     }
 
     @Override
     public void onInitialize(@NotNull JavalinState state) {
         super.onInitialize(state);
-        AnnotationPluginProcessor annotationPluginProcessor;
-        if (creator != null) {
-            annotationPluginProcessor = new AnnotationPluginProcessor(state, creator);
-        } else {
-            annotationPluginProcessor = new AnnotationPluginProcessor(state);
-        }
-        annotationPluginProcessor.processPackages(packages);
-        annotationPluginProcessor.processClasses(classes);
-        annotationPluginProcessor.processInstances(instances);
+        AnnotationPluginProcessor annotationPluginProcessor = new AnnotationPluginProcessor(state, this.pluginConfig);
+        annotationPluginProcessor.processAll();
     }
-
-
 
 
 }

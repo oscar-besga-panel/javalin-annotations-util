@@ -22,16 +22,31 @@ public class AnnotationPluginProcessor {
 
 
     private final JavalinState state;
-    private final Function<Class, Object> creator;
+    private final AnnotationsPluginConfig config;
 
-    AnnotationPluginProcessor(JavalinState state) {
-        this(state, null);
-    }
+    /*
+            if (this.pluginConfig.getCreator() != null) {
+            annotationPluginProcessor = new AnnotationPluginProcessor(state, this.pluginConfig.getCreator());
+        } else {
+            annotationPluginProcessor =
+        }
+        annotationPluginProcessor.processPackages(this.pluginConfig.getPackages());
+        annotationPluginProcessor.processClasses(this.pluginConfig.getClasses());
+        annotationPluginProcessor.processInstances(this.pluginConfig.getInstances());
 
-    AnnotationPluginProcessor(JavalinState state, Function<Class, Object> creator) {
+     */
+
+    AnnotationPluginProcessor(JavalinState state, AnnotationsPluginConfig config ) {
         this.state = state;
-        this.creator = creator;
+        this.config = config;
     }
+
+    void processAll() {
+        processPackages(config.getPackages());
+        processClasses(config.getClasses());
+        processInstances(config.getInstances());
+    }
+
 
     void processPackages(Collection<String> packagesToProcess) {
         Set<Class> allClasess = findAllClassesUsingClassLoader(packagesToProcess);
@@ -45,8 +60,8 @@ public class AnnotationPluginProcessor {
     void processClass(Class classToProcess) {
         try {
             Object objectFromClass = null;
-            if (creator != null) {
-                objectFromClass = creator.apply(classToProcess);
+            if (config.getCreator() != null) {
+                objectFromClass = config.getCreator().apply(classToProcess);
             }
             if (objectFromClass == null) {
                 objectFromClass = classToProcess.getDeclaredConstructor().newInstance();
