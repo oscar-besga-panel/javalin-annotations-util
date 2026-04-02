@@ -8,8 +8,6 @@ import java.util.function.Function;
 
 public class AnnotationsPluginConfig {
 
-
-
     private final List<String> packages = new ArrayList<>();
     private final List<Class> classes = new ArrayList<>();
     private final List<Object> instances = new ArrayList<>();

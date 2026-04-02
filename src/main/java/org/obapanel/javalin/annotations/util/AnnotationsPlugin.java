@@ -1,15 +1,12 @@
 package org.obapanel.javalin.annotations.util;
 
 import io.javalin.Javalin;
-import io.javalin.config.JavalinConfig;
 import io.javalin.config.JavalinState;
 import io.javalin.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -87,6 +84,10 @@ public class AnnotationsPlugin extends Plugin<AnnotationsPluginConfig> {
         super.onInitialize(state);
         AnnotationPluginProcessor annotationPluginProcessor = new AnnotationPluginProcessor(state, this.pluginConfig);
         annotationPluginProcessor.processAll();
+    }
+
+    public Javalin createServerWithMe() {
+        return Javalin.create( config -> config.registerPlugin(this));
     }
 
 

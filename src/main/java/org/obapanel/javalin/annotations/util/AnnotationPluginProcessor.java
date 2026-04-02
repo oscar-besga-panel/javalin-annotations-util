@@ -1,5 +1,6 @@
 package org.obapanel.javalin.annotations.util;
 
+import io.javalin.apibuilder.ApiBuilder;
 import io.javalin.config.JavalinConfig;
 import io.javalin.config.JavalinState;
 import org.jetbrains.annotations.NotNull;
@@ -8,33 +9,30 @@ import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 
+import static io.javalin.apibuilder.ApiBuilder.get;
+import static io.javalin.apibuilder.ApiBuilder.path;
 import static org.obapanel.javalin.annotations.util.PackageUtil.findAllClassesUsingClassLoader;
 
 public class AnnotationPluginProcessor {
 
-
     private static final Logger LOGGER = LoggerFactory.getLogger(AnnotationPluginProcessor.class);
 
+    public final static List<Class> ANNOTATIONS = Arrays.asList(Get.class, Post.class, Put.class, Patch.class, Delete.class);
 
     private final JavalinState state;
     private final AnnotationsPluginConfig config;
 
-    /*
-            if (this.pluginConfig.getCreator() != null) {
-            annotationPluginProcessor = new AnnotationPluginProcessor(state, this.pluginConfig.getCreator());
-        } else {
-            annotationPluginProcessor =
-        }
-        annotationPluginProcessor.processPackages(this.pluginConfig.getPackages());
-        annotationPluginProcessor.processClasses(this.pluginConfig.getClasses());
-        annotationPluginProcessor.processInstances(this.pluginConfig.getInstances());
-
-     */
+    static boolean preCheckClass(Class<?> clazz) {
+        return Arrays.stream(clazz.getDeclaredMethods()).
+                anyMatch(method ->
+                        ANNOTATIONS.stream().anyMatch( ann -> method.isAnnotationPresent(ann)));
+    }
 
     AnnotationPluginProcessor(JavalinState state, AnnotationsPluginConfig config ) {
         this.state = state;
@@ -58,6 +56,10 @@ public class AnnotationPluginProcessor {
     }
 
     void processClass(Class classToProcess) {
+        if (!preCheckClass(classToProcess)) {
+            LOGGER.debug("Class has no annotations {}", classToProcess);
+            return;
+        }
         try {
             Object objectFromClass = null;
             if (config.getCreator() != null) {
@@ -77,11 +79,21 @@ public class AnnotationPluginProcessor {
     }
 
     void processInstances(Collection<Object> instancesToProcess) {
-        instancesToProcess.forEach(this::processInstance);
+        instancesToProcess.forEach( instanceToProcess -> {
+            if (instanceToProcess == null) {
+                LOGGER.debug("We do not process null");
+            } else if (!preCheckClass(instanceToProcess.getClass())) {
+                LOGGER.debug("Class from instance has no annotations {}", instancesToProcess.getClass());
+            } else {
+                processInstance(instanceToProcess);
+            }
+
+        });
     }
 
     void processInstance(Object instanceToProcess) {
         Class<?> clazz = instanceToProcess.getClass();
+        LOGGER.debug("Process class {} for instance {}", clazz, instanceToProcess);
         for (Method method : clazz.getDeclaredMethods()) {
             if (method.isAnnotationPresent(Get.class)) {
                 addGetToConfiguration(clazz, method, instanceToProcess);
@@ -98,7 +110,6 @@ public class AnnotationPluginProcessor {
             if (method.isAnnotationPresent(Delete.class)) {
                 addDeleteToConfiguration(clazz, method, instanceToProcess);
             }
-
         }
     }
 
@@ -130,7 +141,6 @@ public class AnnotationPluginProcessor {
         Delete deleteData = method.getAnnotation(Delete.class);
         state.routes.delete(deleteData.path(), ctx -> method.invoke(instanceToProcess, ctx));
         LOGGER.debug("Delete processed for class {} with method {} on path {}", clazz, method, deleteData.path());
-
     }
 
 }

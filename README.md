@@ -1,8 +1,10 @@
 # javalin-annotations-util
-Annotations to import REST handlers into a Javalin server automatically
+Annotations to import REST handlers into a Javalin server automatically.  
 
 
-You don't have to imagine, just do this in a method and add the instance/class/package to Javalin
+You don't have to imagine, just do this in a method and add the instance/class/package to Javalin.
+
+Small and quick, sadly uses reflection.  
 
 ```java
 
@@ -81,6 +83,20 @@ public class Server {
             config.registerPlugin(annotationsPlugin);
         });
         server.start(8080);
+    }
+    
+    public void createServer_ModeFourThatIsQuick() {
+        Javalin server = new AnnotationsPlugin(annotationsConfig ->
+                annotationsConfig.addClass(HelloWorld.class)
+            ).createServerWithMe().
+                start(8080);
+    }
+
+    public void createServer_ModeFiveThatAlsoIsQuick() {
+        Javalin server = new AnnotationsPlugin().
+                addInstance(new HelloWorld("Hi")).
+                createServerWithMe().
+                start(8080);
     }
     
 }
