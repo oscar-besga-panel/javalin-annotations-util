@@ -14,6 +14,12 @@ public class PackageUtil {
     private static final Logger LOGGER = LoggerFactory.getLogger(PackageUtil.class);
 
 
+    /**
+     * Find a class for a collection of packages, refered as strings
+     * @param packages List of names
+     * @return Set of classes of this packages
+     */
+    @SuppressWarnings("rawtypes")
     public static Set<Class> findAllClassesUsingClassLoader(Collection<String> packages) {
         Set<Class> allClasses = new HashSet<>();
         for(String packageName: packages) {
@@ -23,7 +29,16 @@ public class PackageUtil {
         return allClasses;
     }
 
+    /**
+     * Find classes from a package name
+     * @param packageName Package name
+     * @return Set of classes
+     */
+    @SuppressWarnings("rawtypes")
     public static Set<Class> findAllClassesUsingClassLoader(String packageName) {
+        if (packageName == null || packageName.isBlank()) {
+            throw new IllegalArgumentException("packageName cannot be null");
+        }
         InputStream stream = ClassLoader.getSystemClassLoader()
                 .getResourceAsStream(packageName.replaceAll("[.]", "/"));
         BufferedReader reader = new BufferedReader(new InputStreamReader(stream));
@@ -34,6 +49,13 @@ public class PackageUtil {
                 .collect(Collectors.toSet());
     }
 
+    /**
+     * From a class and package name, get it Class type
+     * @param className Name of the class
+     * @param packageName Name of the package
+     * @return Class type
+     */
+    @SuppressWarnings("rawtypes")
     public static Class getClassFromPackageAndName(String className, String packageName) {
         try {
             if (className.contains(".")) {

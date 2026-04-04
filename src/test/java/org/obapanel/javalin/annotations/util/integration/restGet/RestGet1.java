@@ -2,7 +2,6 @@ package org.obapanel.javalin.annotations.util.integration.restGet;
 
 import io.javalin.http.Context;
 import org.obapanel.javalin.annotations.util.Get;
-import org.obapanel.javalin.annotations.util.integration.ItGetTest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

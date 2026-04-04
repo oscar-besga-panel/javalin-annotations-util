@@ -1,10 +1,12 @@
 package org.obapanel.javalin.annotations.util.integration;
 
 import io.javalin.Javalin;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.obapanel.javalin.annotations.util.AnnotationsPlugin;
 import org.obapanel.javalin.annotations.util.integration.restGet.RestGet1;
+import org.obapanel.javalin.annotations.util.integration.restGet.RestGet2;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -17,16 +19,25 @@ import java.net.http.HttpResponse;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-public class ItGetTest {
+public class IntegrationGetTest {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(ItGetTest.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(IntegrationGetTest.class);
 
     private HttpClient client;
+    private Javalin server;
 
     @BeforeEach
     public void setUp() {
         client = HttpClient.newHttpClient();
     }
+
+    @AfterEach
+    void tearsDown() {
+        if (server != null) {
+            server.stop();
+        }
+    }
+
     String callHttp(String endUri) {
         try {
             HttpRequest request = HttpRequest.newBuilder()
@@ -42,7 +53,7 @@ public class ItGetTest {
     @Test
     public void ItRestTest0()  {
         AnnotationsPlugin annotationsPlugin = new AnnotationsPlugin().addClass(RestGet1.class);
-        Javalin server = Javalin.create( config -> {
+        server = Javalin.create( config -> {
             config.registerPlugin(annotationsPlugin);
             config.routes.get("x", ctx -> ctx.result("X"));
         });
@@ -57,7 +68,7 @@ public class ItGetTest {
     @Test
     public void ItRestTest1()  {
         AnnotationsPlugin annotationsPlugin = new AnnotationsPlugin().addClass(RestGet1.class);
-        Javalin server = Javalin.create( config -> 
+        server = Javalin.create( config ->
             config.registerPlugin(annotationsPlugin)
         );
         server.start(8080);
@@ -70,7 +81,7 @@ public class ItGetTest {
     @Test
     public void ItRestTest2()  {
         AnnotationsPlugin annotationsPlugin = new AnnotationsPlugin().addPackage("org.obapanel.javalin.annotations.util.integration.restGet");
-        Javalin server = Javalin.create( config -> {
+        server = Javalin.create( config -> {
             config.registerPlugin(annotationsPlugin);
         });
         server.start(8080);
@@ -87,7 +98,7 @@ public class ItGetTest {
     @Test
     public void ItRestTest3()  {
         AnnotationsPlugin annotationsPlugin = new AnnotationsPlugin().addInstance(new RestGet1("_x_ "));
-        Javalin server = Javalin.create( config -> {
+        server = Javalin.create( config -> {
             config.registerPlugin(annotationsPlugin);
         });
         server.start(8080);
@@ -108,7 +119,7 @@ public class ItGetTest {
                         return null;
                     }
                 });
-        Javalin server = Javalin.create( config -> {
+        server = Javalin.create( config -> {
             config.registerPlugin(annotationsPlugin);
         });
         server.start(8080);
@@ -127,21 +138,31 @@ public class ItGetTest {
 
     @Test
     public void ItRestTest5()  {
-        Javalin server = Javalin.create( config -> {
+        MockHelloDao helloDao = new MockHelloDao();
+        helloDao.addSalutation("Pierre", "Bonjour");
+        server = Javalin.create( config -> {
             config.registerPlugin(new AnnotationsPlugin(annotationsConfig -> {
                 annotationsConfig.addClass(RestGet1.class);
+                annotationsConfig.addInstance(new RestGet2("_y_ ", helloDao));
             }));
         }).start(8080);
 
-        String responseText5 = callHttp("http://localhost:8080/hello11?name=test5");
-        LOGGER.debug("responseText5 {}", responseText5);
-        assertEquals("RestGet1 hello11 name test5", responseText5);
+        String responseText51 = callHttp("http://localhost:8080/hello11?name=test51");
+        LOGGER.debug("responseText51 {}", responseText51);
+        assertEquals("RestGet1 hello11 name test51", responseText51);
+        String responseText52 = callHttp("http://localhost:8080/hello22?name=test52");
+        LOGGER.debug("responseText52 {}", responseText52);
+        assertEquals("_y_ RestGet2 hello22 name test52", responseText52);
+        String responseText5d = callHttp("http://localhost:8080/helloDao?name=Pierre");
+        LOGGER.debug("responseText5d {}", responseText5d);
+        assertEquals("_y_ RestGet2 hello2d Bonjour Pierre", responseText5d);
+
         server.stop();
     }
 
     @Test
     public void ItRestTest6()  {
-        Javalin server = new AnnotationsPlugin(annotationsConfig ->
+        server = new AnnotationsPlugin(annotationsConfig ->
             annotationsConfig.addClass(RestGet1.class)
         ).createServerWithMe().start(8080);
 
@@ -153,13 +174,29 @@ public class ItGetTest {
 
     @Test
     public void ItRestTest7()  {
-        Javalin server = new AnnotationsPlugin().
+        server = new AnnotationsPlugin().
                 addClass(RestGet1.class).
                 createServerWithMe().
                 start(8080);
         String responseText7 = callHttp("http://localhost:8080/hello11?name=test7");
         LOGGER.debug("responseText7 {}", responseText7);
         assertEquals("RestGet1 hello11 name test7", responseText7);
+        server.stop();
+    }
+
+    @Test
+    public void ItRestTest8()  {
+        server = new AnnotationsPlugin().
+                addClass(RestGet1.class).
+                createServerWithMe(config ->
+                        config.routes.get("/x", ctx -> ctx.result("X"))).
+                start(8080);
+        String responseText8 = callHttp("http://localhost:8080/hello11?name=test8");
+        LOGGER.debug("responseText8 {}", responseText8);
+        assertEquals("RestGet1 hello11 name test8", responseText8);
+        String responseTextX = callHttp("http://localhost:8080/x");
+        LOGGER.debug("responseTextX {}", responseTextX);
+        assertEquals("X", responseTextX);
         server.stop();
     }
 

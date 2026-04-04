@@ -98,6 +98,15 @@ public class Server {
                 createServerWithMe().
                 start(8080);
     }
+
+    public void createServer_ModeFiveThatHaveConfig() {
+        Javalin server = new AnnotationsPlugin().
+                addInstance(new HelloWorld("Hi")).
+                createServerWithMe(config -> 
+                        config.routes.get("bonjour", ctx -> ctx.response("adeu"))
+                ).
+                start(8080);
+    }
     
 }
 
