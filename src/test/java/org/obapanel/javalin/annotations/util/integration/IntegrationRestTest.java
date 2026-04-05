@@ -64,11 +64,11 @@ public class IntegrationRestTest {
         return callHttpWithForm(endUri, HttpRequest.Builder::POST);
     }
 
-    String callHttpWithPut(String endUri) {
+    String callHttpPut(String endUri) {
         return callHttpWithForm(endUri, HttpRequest.Builder::PUT);
     }
 
-    String callHttpWithDelete(String endUri) {
+    String callHttpDelete(String endUri) {
         return callHttp(endUri, HttpRequest.Builder::DELETE);
     }
 
@@ -143,7 +143,7 @@ public class IntegrationRestTest {
                 addPackage("org.obapanel.javalin.annotations.util.integration.restTest").
                 createServerWithMe();
         server.start(8080);
-        String responseTextPut = callHttpPost("http://localhost:8080/helloPut");
+        String responseTextPut = callHttpPut("http://localhost:8080/helloPut");
         LOGGER.debug("responseTextPut {}", responseTextPut);
         assertEquals("RestPut hello Peter", responseTextPut);
         server.stop();
@@ -167,7 +167,7 @@ public class IntegrationRestTest {
                 addPackage("org.obapanel.javalin.annotations.util.integration.restTest").
                 createServerWithMe();
         server.start(8080);
-        String responseTextDelete = callHttpWithDelete("http://localhost:8080/helloDeleteName/Joe");
+        String responseTextDelete = callHttpDelete("http://localhost:8080/helloDeleteName/Joe");
         LOGGER.debug("responseTextDelete {}", responseTextDelete);
         assertEquals("RestDelete hello Joe", responseTextDelete);
         server.stop();

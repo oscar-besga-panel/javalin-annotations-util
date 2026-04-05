@@ -87,8 +87,8 @@ public class AnnotationsPluginConfig {
     }
 
     /**
-     * Add a class
-     * @param classToAdd Class to add
+     * Add many packages
+     * @param names Names of the packages
      * @return this
      */
     @SuppressWarnings("rawtypes")

@@ -1,5 +1,6 @@
 package org.obapanel.javalin.annotations.util;
 
+import io.javalin.apibuilder.ApiBuilder;
 import io.javalin.config.JavalinState;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,6 +12,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 
+import static io.javalin.apibuilder.ApiBuilder.path;
 import static org.obapanel.javalin.annotations.util.PackageUtil.findAllClassesUsingClassLoader;
 
 /**
@@ -131,35 +133,80 @@ public class AnnotationPluginProcessor {
      */
     void processInstance(Object instanceToProcess) {
         Class<?> clazz = instanceToProcess.getClass();
-        LOGGER.debug("Process class {} for instance {}", clazz, instanceToProcess);
-        for (Method method : clazz.getDeclaredMethods()) {
-            if (method.isAnnotationPresent(Get.class)) {
-                addGetToConfiguration(clazz, method, instanceToProcess);
-            }
-            if (method.isAnnotationPresent(Post.class)) {
-                addPostToConfiguration(clazz, method, instanceToProcess);
-            }
-            if (method.isAnnotationPresent(Put.class)) {
-                addPutToConfiguration(clazz, method, instanceToProcess);
-            }
-            if (method.isAnnotationPresent(Patch.class)) {
-                addPatchToConfiguration(clazz, method, instanceToProcess);
-            }
-            if (method.isAnnotationPresent(Delete.class)) {
-                addDeleteToConfiguration(clazz, method, instanceToProcess);
-            }
+        if (clazz.isAnnotationPresent(ApiPath.class))  {
+            processInstanceWithPath(instanceToProcess, clazz);
+        } else {
+            processInstanceWithoutPath(instanceToProcess, clazz);
         }
     }
 
     /**
-     * Binds a methos to a GET route
-     * @param clazz Class of instance
-     * @param method Method to bind
-     * @param instanceToProcess instance to bind
+     * Process the class that has an ApiPath annotation
+     * Inside a Javalin apiBuilder + path configuration
+     * @param instanceToProcess Instance
+     * @param clazz Class type
      */
-    void addGetToConfiguration(Class<?> clazz, Method method, Object instanceToProcess) {
+    void processInstanceWithPath(Object instanceToProcess, Class<?> clazz) {
+        state.routes.apiBuilder(() -> {
+            ApiPath apiPath = clazz.getAnnotation(ApiPath.class);
+            path(apiPath.path(), () -> {
+                processMethods(instanceToProcess, clazz, true);
+            });
+        });
+    }
+
+    /**
+     * Process the class that has not an ApiPath annotation
+     * Directly into java routes
+     * @param instanceToProcess Instance
+     * @param clazz Class type
+     */
+    void processInstanceWithoutPath(Object instanceToProcess, Class<?> clazz) {
+        LOGGER.debug("Process class {} for instance {}", clazz, instanceToProcess);
+        processMethods(instanceToProcess, clazz, false);
+    }
+
+    /**
+     * Process the methods of the class
+     * @param instanceToProcess Instance
+     * @param clazz Class type
+     * @param apiPath if it is inside an api path annotation
+     */
+    void processMethods(Object instanceToProcess, Class<?> clazz, boolean apiPath) {
+        for (Method method : clazz.getDeclaredMethods()) {
+            if (method.isAnnotationPresent(Get.class)) {
+                addGetToConfiguration(clazz, method, instanceToProcess, apiPath);
+            }
+            if (method.isAnnotationPresent(Post.class)) {
+                addPostToConfiguration(clazz, method, instanceToProcess, apiPath);
+            }
+            if (method.isAnnotationPresent(Put.class)) {
+                addPutToConfiguration(clazz, method, instanceToProcess, apiPath);
+            }
+            if (method.isAnnotationPresent(Patch.class)) {
+                addPatchToConfiguration(clazz, method, instanceToProcess, apiPath);
+            }
+            if (method.isAnnotationPresent(Delete.class)) {
+                addDeleteToConfiguration(clazz, method, instanceToProcess, apiPath);
+            }
+        }
+    }
+
+
+        /**
+         * Binds a methos to a GET route
+         * @param clazz Class of instance
+         * @param method Method to bind
+         * @param instanceToProcess instance to bind
+         * @param apiPath if it is inside an api path annotation
+         */
+    void addGetToConfiguration(Class<?> clazz, Method method, Object instanceToProcess, boolean apiPath) {
         Get getData = method.getAnnotation(Get.class);
-        state.routes.get(getData.path(), ctx -> method.invoke(instanceToProcess, ctx));
+        if (apiPath) {
+            ApiBuilder.get(getData.path(), ctx -> method.invoke(instanceToProcess, ctx));
+        } else {
+            state.routes.get(getData.path(), ctx -> method.invoke(instanceToProcess, ctx));
+        }
         LOGGER.debug("Get processed for class {} with method {} on path {}", clazz, method, getData.path());
     }
 
@@ -168,10 +215,15 @@ public class AnnotationPluginProcessor {
      * @param clazz Class of instance
      * @param method Method to bind
      * @param instanceToProcess instance to bind
+     * @param apiPath if it is inside an api path annotation
      */
-    void addPostToConfiguration(Class<?> clazz, Method method, Object instanceToProcess) {
+    void addPostToConfiguration(Class<?> clazz, Method method, Object instanceToProcess, boolean apiPath) {
         Post postData = method.getAnnotation(Post.class);
-        state.routes.post(postData.path(), ctx -> method.invoke(instanceToProcess, ctx));
+        if (apiPath) {
+            ApiBuilder.post(postData.path(), ctx -> method.invoke(instanceToProcess, ctx));
+        } else {
+            state.routes.post(postData.path(), ctx -> method.invoke(instanceToProcess, ctx));
+        }
         LOGGER.debug("Post processed for class {} with method {} on path {}", clazz, method, postData.path());
     }
 
@@ -180,10 +232,15 @@ public class AnnotationPluginProcessor {
      * @param clazz Class of instance
      * @param method Method to bind
      * @param instanceToProcess instance to bind
+     * @param apiPath if it is inside an api path annotation
      */
-    void addPutToConfiguration(Class<?> clazz, Method method, Object instanceToProcess) {
+    void addPutToConfiguration(Class<?> clazz, Method method, Object instanceToProcess, boolean apiPath) {
         Put putData = method.getAnnotation(Put.class);
-        state.routes.put(putData.path(), ctx -> method.invoke(instanceToProcess, ctx));
+        if (apiPath) {
+            ApiBuilder.put(putData.path(), ctx -> method.invoke(instanceToProcess, ctx));
+        } else {
+            state.routes.put(putData.path(), ctx -> method.invoke(instanceToProcess, ctx));
+        }
         LOGGER.debug("Put processed for class {} with method {} on path {}", clazz, method, putData.path());
     }
 
@@ -192,10 +249,15 @@ public class AnnotationPluginProcessor {
      * @param clazz Class of instance
      * @param method Method to bind
      * @param instanceToProcess instance to bind
+     * @param apiPath if it is inside an api path annotation
      */
-    void addPatchToConfiguration(Class<?> clazz, Method method, Object instanceToProcess) {
+    void addPatchToConfiguration(Class<?> clazz, Method method, Object instanceToProcess, boolean apiPath) {
         Patch patchData = method.getAnnotation(Patch.class);
-        state.routes.patch(patchData.path(), ctx -> method.invoke(instanceToProcess, ctx));
+        if (apiPath) {
+            ApiBuilder.patch(patchData.path(), ctx -> method.invoke(instanceToProcess, ctx));
+        } else {
+            state.routes.patch(patchData.path(), ctx -> method.invoke(instanceToProcess, ctx));
+        }
         LOGGER.debug("Patch processed for class {} with method {} on path {}", clazz, method, patchData.path());
     }
 
@@ -204,10 +266,15 @@ public class AnnotationPluginProcessor {
      * @param clazz Class of instance
      * @param method Method to bind
      * @param instanceToProcess instance to bind
+     * @param apiPath if it is inside an api path annotation
      */
-    void addDeleteToConfiguration(Class<?> clazz, Method method, Object instanceToProcess) {
+    void addDeleteToConfiguration(Class<?> clazz, Method method, Object instanceToProcess, boolean apiPath) {
         Delete deleteData = method.getAnnotation(Delete.class);
-        state.routes.delete(deleteData.path(), ctx -> method.invoke(instanceToProcess, ctx));
+        if (apiPath) {
+            ApiBuilder.delete(deleteData.path(), ctx -> method.invoke(instanceToProcess, ctx));
+        } else {
+            state.routes.delete(deleteData.path(), ctx -> method.invoke(instanceToProcess, ctx));
+        }
         LOGGER.debug("Delete processed for class {} with method {} on path {}", clazz, method, deleteData.path());
     }
 
