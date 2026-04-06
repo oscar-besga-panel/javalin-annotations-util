@@ -19,6 +19,14 @@ public class RestWithPath {
         ctx.result(result);
     }
 
+    @Get(path = "helloGetName/{name}")
+    public void helloGetName(Context ctx) {
+        String result = "RestGet wip name hello " + ctx.pathParam("name");
+        LOGGER.debug("helloGet wip name result: {}", result);
+        ctx.result(result);
+    }
+
+
     @Post(path = "helloPost/")
     public void helloPost(Context ctx) {
         String result = "RestPost wip hello " + ctx.formParam("name");

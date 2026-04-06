@@ -58,12 +58,15 @@ public class PackageUtil {
     @SuppressWarnings("rawtypes")
     public static Class getClassFromPackageAndName(String className, String packageName) {
         try {
+            Class clazz;
             if (className.contains(".")) {
-                return Class.forName(packageName + "."
+                 clazz = Class.forName(packageName + "."
                         + className.substring(0, className.lastIndexOf('.')));
             } else {
-                return Class.forName(packageName + "." + className);
+                clazz = Class.forName(packageName + "." + className);
             }
+            LOGGER.debug("ClassName {} PackageName {} -> Class {}", className, packageName, clazz);
+            return clazz;
         } catch (ClassNotFoundException e) {
             LOGGER.error("Class not found for className {} and packageName {}", className, packageName, e);
         }

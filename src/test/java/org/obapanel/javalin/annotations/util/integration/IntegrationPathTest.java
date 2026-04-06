@@ -97,19 +97,28 @@ public class IntegrationPathTest {
                 addPackage("org.obapanel.javalin.annotations.util.integration.restPath").
                 createServerWithMe();
         server.start(8080);
+
+        // without path - wop
         String responseTextGetWop = callHttpGet("http://localhost:8080/helloGet?name=Joe");
         LOGGER.debug("responseTextGetWop {}", responseTextGetWop);
+        String responseTextGetNameWop = callHttpGet("http://localhost:8080/helloGetName/Sara");
+        LOGGER.debug("responseTextGetNameWop {}", responseTextGetNameWop);
         String responseTextPostWop = callHttpPost("http://localhost:8080/helloPost");
         LOGGER.debug("responseTextPostWop {}", responseTextPostWop);
 
+        // with path - wip
         String responseTextGetWip = callHttpGet("http://localhost:8080/withPath/helloGet?name=Joe");
         LOGGER.debug("responseTextGetWip {}", responseTextGetWip);
+        String responseTextGetNameWip = callHttpGet("http://localhost:8080/withPath/helloGetName/Sara");
+        LOGGER.debug("responseTextGetNameWip {}", responseTextGetNameWip);
         String responseTextPostWip = callHttpPost("http://localhost:8080/withPath/helloPost");
         LOGGER.debug("responseTextPostWip {}", responseTextPostWip);
 
         assertEquals("RestGet wop hello Joe", responseTextGetWop);
+        assertEquals("RestGet wop name hello Sara", responseTextGetNameWop);
         assertEquals("RestPost wop hello Peter", responseTextPostWop);
         assertEquals("RestGet wip hello Joe", responseTextGetWip);
+        assertEquals("RestGet wip name hello Sara", responseTextGetNameWip);
         assertEquals("RestPost wip hello Peter", responseTextPostWip);
 
         server.stop();

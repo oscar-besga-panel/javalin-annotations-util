@@ -18,6 +18,13 @@ public class RestWithoutPath {
         ctx.result(result);
     }
 
+    @Get(path = "helloGetName/{name}")
+    public void helloGetName(Context ctx) {
+        String result = "RestGet wop name hello " + ctx.pathParam("name");
+        LOGGER.debug("helloGet wop name result: {}", result);
+        ctx.result(result);
+    }
+
     @Post(path = "helloPost/")
     public void helloPost(Context ctx) {
         String result = "RestPost wop hello " + ctx.formParam("name");

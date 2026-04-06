@@ -168,4 +168,8 @@ public class AnnotationsPlugin extends Plugin<AnnotationsPluginConfig> {
         return Javalin.create( otherConfig.andThen(config -> config.registerPlugin(this)));
     }
 
+    AnnotationsPluginConfig getAnnotationsPluginConfig() {
+        return this.pluginConfig;
+    }
+
 }
