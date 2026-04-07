@@ -1,30 +1,51 @@
 # javalin-annotations-util
-Annotations to import REST handlers into a Javalin server automatically.  
 
+Annotations to import REST handlers into a Javalin server automatically.  
+It has a complete set of more than 40 tests to ensure it works well.  
+
+Small and quick, sadly uses reflection.
+
+This project uses Java17+ and Javalin7+  
+
+There are others, more complex project you can use, like  [ajave](https://avaje.io/http/) or [javalin routing extensions](https://javalin.github.io/javalin-routing-extensions/)
+
+## Introduction
 
 You don't have to imagine, just do this in a method and add the instance/class/package to Javalin.
 
-Small and quick, sadly uses reflection.  
+  
 
+Define your services in a class
 ```java
-
 package hello.world;
 
 public class HelloWorld {
     
-    
-    public HelloWorld() {
-        this("Hi");
-    }
-
-    public HelloWorld(String salutation) { ... }
-
 
     @Get(path = "helloWorld")
     public void helloWorld(Context ctx) {...}
 }
-
 ```
+  
+And add the plugin
+```java
+package hello.world;
+
+public class MainServer {
+    
+
+    public void executeServer() {
+        Javalin server = Javalin.create( config -> {
+            config.registerPlugin(new AnnotationsPlugin(annotationsConfig -> {
+                annotationsConfig.addInstance(new HelloWorld());
+            }));
+        }).start(8080);
+        
+    }
+}
+```
+
+## How to use the plugin
 
 You can add this automatically... on several ways !
 
@@ -66,6 +87,15 @@ public class Server {
         }).start(8080);
     }
 
+    public void createServer_ModeThreeOtherWay() {
+        AnnotationsPlugin annotationsPlugin = new AnnotationsPlugin(annotationsConfig -> {
+            annotationsConfig.addPackage("hello.world");
+        });
+        Javalin server = Javalin.create( config -> {
+            config.registerPlugin(annotationsPlugin);
+        }).start(8080);
+    }
+    
     public void createServer_ModeOneButOtherWay() {
         AnnotationsPlugin annotationsPlugin = new AnnotationsPlugin().
                 addInstance(new HelloWorld());
@@ -84,7 +114,17 @@ public class Server {
         });
         server.start(8080);
     }
-    
+
+    public void createServer_ModeOneButOtherWayCanChainCalls() {
+        AnnotationsPlugin annotationsPlugin = new AnnotationsPlugin().
+                addInstances(new HelloWorld("Hi"), new HelloWorld("Hello"));
+        Javalin server = Javalin.create( config -> {
+            config.registerPlugin(annotationsPlugin);
+        });
+        server.start(8080);
+    }
+
+
     public void createServer_ModeFourThatIsQuick() {
         Javalin server = new AnnotationsPlugin(annotationsConfig ->
                 annotationsConfig.addClass(HelloWorld.class)
@@ -109,5 +149,72 @@ public class Server {
     }
     
 }
+
+```
+
+- You can add instances, classes or packages; one by one, in group or in a list.
+- You can add to the AnnotationsPlugin object directly or to the configuration of the plugin.
+- You can create first the plugin and add to the server, or create the plugin within the server.
+- You can create a server with the AnnotationsPlugin object directly (obviously included)
+
+## Annotations
+
+The annotations are Get / Post / Put / Patch / Delete, referring to the same REST methods.   
+The method must be public, return nothing and accept only the Context as the one parameter.  
+
+You can use path variables like "/get/{id}", of course !
+
+```java
+    static class MultiAnnotated {
+        @Get(path = "/get") public void get(Context ctx) {}
+        @Post(path = "/post") public void post(Context ctx) {}
+        @Put(path = "/put") public void put(Context ctx) {}
+        @Patch(path = "/patch") public void patch(Context ctx) {}
+        @Delete(path = "/delete") public void delete(Context ctx) {}
+    }
+```
+
+You can use the ApiPath annotation to have a common pre-path to all methods in a class.   
+
+```java
+    @ApiPath(path = "/apis")
+    static class MultiAnnotatedClassWithPath {
+        @Get(path = "/get") public void get(Context ctx) {}
+        @Post(path = "/post") public void post(Context ctx) {}
+        @Put(path = "/put") public void put(Context ctx) {}
+        @Patch(path = "/patch") public void patch(Context ctx) {}
+        @Delete(path = "/delete") public void delete(Context ctx) {}
+    }
+```
+
+
+## Class addition
+
+When you add a package, or many, it searches all the classes in this package.    
+Only classes with Get / Post / Put / Patch / Delete are added.  
+
+Same when you add a class or an instance (or multiple ones); its only binded if annotated methods are present.
+
+Classes added or derived from packages must:
+- Have an empty constructor 
+OR
+- Be created in the withCreator configuration lambda
+
+```java
+    public void createServer_ModeThreeOtherWay() {
+        AnnotationsPlugin annotationsPlugin = new AnnotationsPlugin(annotationsConfig -> {
+            annotationsConfig.addPackage("hello.world");
+            annotationsConfig.withCreator( clazz -> {
+                if (clazz.equals(HelloWorld.class)) {
+                    return new HelloWorld(helloWorldDAO); // This instance of the class will be bind
+                } else {
+                    return null; // When return null, a new instance with the default empty constructor the next step
+                }
+            });
+        });
+        Javalin server = Javalin.create( config -> {
+            config.registerPlugin(annotationsPlugin);
+        }).start(8080);
+    }
 
 ```
