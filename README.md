@@ -9,6 +9,10 @@ This project uses Java17+ and Javalin7+
 
 There are others, more complex project you can use, like  [ajave](https://avaje.io/http/) or [javalin routing extensions](https://javalin.github.io/javalin-routing-extensions/)
 
+
+Made with my fingertips, and some assistance from Google Gemini for the test.
+
+
 ## Introduction
 
 You don't have to imagine, just do this in a method and add the instance/class/package to Javalin.
