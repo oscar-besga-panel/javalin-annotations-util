@@ -64,6 +64,12 @@ public class IntegrationRestTest {
         return callHttpWithForm(endUri, HttpRequest.Builder::POST);
     }
 
+    String callHttpPatch(String endUri) {
+        return callHttpWithForm(endUri, (builder,bodyPublisher) ->
+            builder.method("PATCH", bodyPublisher)
+        );
+    }
+
     String callHttpPut(String endUri) {
         return callHttpWithForm(endUri, HttpRequest.Builder::PUT);
     }
@@ -155,7 +161,7 @@ public class IntegrationRestTest {
                 addPackage("org.obapanel.javalin.annotations.util.integration.restTest").
                 createServerWithMe();
         server.start(8080);
-        String responseTextPatch = callHttpPost("http://localhost:8080/helloPatch");
+        String responseTextPatch = callHttpPatch("http://localhost:8080/helloPatch");
         LOGGER.debug("responseTextPatch {}", responseTextPatch);
         assertEquals("RestPatch hello Peter", responseTextPatch);
         server.stop();
